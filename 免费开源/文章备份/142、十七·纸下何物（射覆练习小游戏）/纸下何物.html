@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f0e4cf">
+<title>射覆练习</title>
+<style>
+  :root{
+    --ink:#2c2622; --ink-soft:#6f6459; --ink-dim:#9a8f80;
+    --paper:#fffdf6; --line:#e4d8c1; --line-soft:#efe5d2;
+    --accent:#b4512a; --accent-2:#8c3d20; --accent-soft:#f6e0d0;
+    --shadow:0 1px 2px rgba(70,50,25,.08), 0 10px 24px -14px rgba(70,50,25,.45);
+    --paperTex:none;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 620px at 8% -12%, #fffaf0 0%, rgba(255,250,240,0) 62%),
+      radial-gradient(820px 520px at 102% 2%, #f8e9d2 0%, rgba(248,233,210,0) 58%),
+      linear-gradient(168deg,#f5eddd 0%,#efe3cc 58%,#e8dabd 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:1000px; margin:0 auto; padding:18px 16px 46px;}
+
+  /* ---------- 头部 ---------- */
+  .top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:4px 2px 14px;}
+  .brand h1{
+    margin:0; font-size:27px; letter-spacing:.14em; font-weight:800;
+    color:#33261c; text-shadow:0 1px 0 rgba(255,255,255,.6);
+  }
+  .brand h1 em{font-style:normal; color:var(--accent);}
+  .brand p{margin:7px 0 0; font-size:12.5px; letter-spacing:.08em; color:var(--ink-soft);}
+
+  /* ---------- 标签页 ---------- */
+  .tabs{
+    position:sticky; top:0; z-index:12; display:flex; gap:6px;
+    padding:8px 6px; margin:0 -6px 16px;
+    background:rgba(245,237,221,.72);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(180,155,110,.16);
+  }
+  .tab{
+    flex:1; padding:10px 8px; border-radius:11px; border:1px solid transparent;
+    background:transparent; color:var(--ink-soft); font-size:14px; font-weight:600;
+    letter-spacing:.06em; cursor:pointer; transition:.2s;
+  }
+  .tab.active{
+    background:#fffdf6; color:var(--accent-2); border-color:var(--line);
+    box-shadow:0 2px 8px -4px rgba(80,55,20,.4);
+  }
+
+  /* ---------- 筛选 ---------- */
+  .filters{
+    display:flex; flex-wrap:nowrap; gap:7px; margin-bottom:14px;
+    overflow-x:auto; padding:2px 2px 6px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .filters::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto; padding:6px 11px; border-radius:999px; border:1px solid var(--line);
+    background:rgba(255,253,246,.7); color:var(--ink-soft);
+    font-size:12.5px; letter-spacing:.04em; cursor:pointer; transition:.18s;
+  }
+  .chip.active{background:var(--accent); border-color:var(--accent-2); color:#fff8f0; font-weight:600;}
+  .chip:active{transform:scale(.96);}
+
+  .toolbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 2px 13px; flex-wrap:wrap;}
+  .count{font-size:12px; color:var(--ink-dim); letter-spacing:.05em;}
+  .actions{display:flex; gap:7px;}
+  .mini{
+    padding:6px 11px; font-size:12px; border-radius:9px; cursor:pointer;
+    border:1px solid var(--line); background:#fffdf6; color:var(--ink-soft); transition:.16s;
+  }
+  .mini:active{transform:scale(.96);}
+  .mini.hot{color:var(--accent-2); border-color:#e2c3a9; background:#fdf2e7;}
+
+  /* ---------- 卡片网格 ---------- */
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(146px,1fr)); gap:11px;}
+
+  .card{
+    position:relative; padding:7px 7px 5px; border-radius:15px;
+    background:linear-gradient(180deg,#fffdf7,#fbf5e7);
+    border:1px solid rgba(150,120,70,.16);
+    box-shadow:var(--shadow);
+    animation:rise .42s cubic-bezier(.2,.8,.25,1) both;
+  }
+  @keyframes rise{from{opacity:0; transform:translateY(10px) scale(.97);} to{opacity:1; transform:none;}}
+
+  .stage{
+    position:relative; aspect-ratio:1/1; border-radius:10px; overflow:hidden;
+    display:grid; place-items:center; background:#f3efe3;
+  }
+  .content{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:5px; padding:9px; text-align:center;
+  }
+  .emoji{
+    font-size:clamp(38px, 8.6vw, 58px); line-height:1;
+    font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Segoe UI Symbol","Android Emoji","EmojiOne Color","Twemoji Mozilla",-apple-system,"PingFang SC",sans-serif;
+    filter:drop-shadow(0 5px 8px rgba(60,40,10,.18));
+    transition:transform .45s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .card.open .emoji{transform:scale(1.03);}
+  .name{
+    font-size:14px; font-weight:700; letter-spacing:.08em; color:#3a2c20;
+    opacity:0; transform:translateY(7px); transition:opacity .38s .08s, transform .38s .08s;
+    margin:0;
+  }
+  .card.open .name{opacity:1; transform:none;}
+
+  /* ---------- 遮挡纸 ---------- */
+  .paper{
+    position:absolute; inset:0; border-radius:9px; overflow:hidden;
+    background-image:var(--paperTex); background-size:100% 100%;
+    box-shadow:inset 0 0 0 1px rgba(150,120,70,.2), 0 3px 7px rgba(80,60,30,.16);
+    cursor:crosshair; touch-action:none; will-change:transform,opacity;
+    transition:transform .42s cubic-bezier(.3,.8,.3,1), opacity .3s;
+    z-index:3;
+  }
+  .paper::before{
+    content:""; position:absolute; top:-7px; left:16%; width:36px; height:15px;
+    background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(238,226,200,.66));
+    border-left:1px solid rgba(200,180,140,.4); border-right:1px solid rgba(200,180,140,.4);
+    transform:rotate(-5deg); box-shadow:0 1px 2px rgba(90,70,35,.1); pointer-events:none;
+  }
+  .paper::after{
+    content:""; position:absolute; right:0; bottom:0; width:0; height:0;
+    border-style:solid; border-width:0 0 19px 19px;
+    border-color:transparent transparent #e6d8bc transparent;
+    filter:drop-shadow(-2px -2px 2px rgba(120,95,55,.14)); pointer-events:none;
+  }
+  .paper.raw{background-image:none;}
+  .paper.gone{opacity:0; transform:translateY(-16px) rotate(-6deg) scale(1.05); pointer-events:none;}
+  .paper .scratch{position:absolute; inset:0; width:100%; height:100%; display:block;}
+
+  .bar{display:flex; flex-direction:column; gap:5px; padding:8px 3px 3px;}
+  .meta{
+    font-size:11px; color:var(--ink-dim); letter-spacing:.04em; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .verify{
+    width:100%; padding:6px 4px; font-size:12px; font-weight:600; letter-spacing:.04em;
+    border-radius:8px; border:1px solid #e5cfb8; color:var(--accent-2);
+    background:linear-gradient(#fffaf1,#f8ebda); cursor:pointer; transition:.15s;
+  }
+  .verify:active{transform:scale(.95);}
+
+  /* ---------- 分页 ---------- */
+  .pager{display:flex; align-items:center; justify-content:center; gap:14px; margin-top:20px;}
+  .pager button{
+    padding:8px 14px; font-size:13px; border-radius:10px; border:1px solid var(--line);
+    background:#fffdf6; color:var(--ink-soft); cursor:pointer;
+  }
+  .pager button:disabled{opacity:.38; cursor:default;}
+  .pager span{font-size:12.5px; color:var(--ink-dim); letter-spacing:.06em;}
+
+  /* ---------- 挑战模式 ---------- */
+  .chal-stats{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:16px;}
+  .stat{
+    min-width:74px; padding:9px 12px; border-radius:12px; text-align:center;
+    background:rgba(255,253,246,.86); border:1px solid var(--line);
+    box-shadow:0 2px 8px -6px rgba(80,55,20,.5);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .stat b{display:block; font-size:17px; letter-spacing:.02em; color:#3a2c20;}
+  .stat small{display:block; margin-top:3px; font-size:10.5px; color:var(--ink-dim); letter-spacing:.14em;}
+  .switch{
+    display:block; margin:7px auto 0; width:32px; height:16px; border-radius:999px;
+    border:none; padding:0; position:relative; background:#d8c9ae; cursor:pointer;
+    transition:background .2s; flex:0 0 auto;
+  }
+  .switch span{
+    position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 2px rgba(80,50,20,.35); transition:left .2s;
+  }
+  .switch.on{background:var(--accent);}
+  .switch.on span{left:18px;}
+  .timer.off b, .timer.off small{opacity:.45;}
+  .chal-wrap{display:flex; flex-direction:column; align-items:center; gap:16px;}
+  .chal-card{width:min(330px, 80vw); padding:9px; border-radius:18px; animation:none;}
+  .chal-card .emoji{font-size:clamp(64px, 17vw, 100px);}
+  .chal-card .name{font-size:19px;}
+  .hintboard{
+    width:min(330px,80vw); min-height:40px; padding:10px 14px; border-radius:11px;
+    border:1px dashed #d9c7a8; background:rgba(255,253,246,.7);
+    font-size:13px; line-height:1.6; color:var(--ink-soft); letter-spacing:.04em;
+    text-align:center;
+  }
+  .chal-actions{display:flex; gap:9px; flex-wrap:wrap; justify-content:center;}
+  .btn{
+    padding:11px 17px; font-size:13.5px; font-weight:600; letter-spacing:.06em;
+    border-radius:11px; cursor:pointer; border:1px solid var(--line);
+    background:linear-gradient(#fffdf7,#f7eddd); color:#5a4938; transition:.16s;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:linear-gradient(#c05a2f,#a04522); border-color:#8c3d20; color:#fff8f0; box-shadow:0 4px 12px -6px rgba(140,61,32,.8);}
+  .btn.ghost{background:transparent; border-style:dashed; color:var(--ink-soft);}
+  .btn.ok{background:linear-gradient(#3f7c55,#33664a); border-color:#2c5a41; color:#f2fff7;}
+  .btn.no{background:linear-gradient(#fffdf7,#f0e5d4); color:#8a5a45; border-color:#dfc9b1;}
+  .btn:disabled{opacity:.45; cursor:default;}
+  .hidden{display:none !important;}
+
+  .toast{
+    position:fixed; left:50%; bottom:34px; transform:translate(-50%,16px);
+    padding:10px 18px; border-radius:999px; font-size:13px; letter-spacing:.05em;
+    background:rgba(44,38,34,.9); color:#fff8ee; opacity:0; pointer-events:none;
+    transition:.3s; z-index:40; box-shadow:0 8px 20px -8px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0);}
+
+  .rule{
+    margin:0 0 16px; padding:10px 13px; border-radius:11px;
+    background:rgba(255,253,246,.62); border:1px solid rgba(180,150,100,.2);
+    font-size:12px; line-height:1.75; color:var(--ink-soft); letter-spacing:.03em;
+  }
+  .rule b{color:var(--accent-2);}
+  footer{
+    margin-top:34px; text-align:center; font-size:11px; color:var(--ink-dim); letter-spacing:.16em;
+  }
+  @media (max-width:400px){
+    .brand h1{font-size:23px;}
+    .grid{grid-template-columns:repeat(2,1fr); gap:9px;}
+    .tab{font-size:13px; padding:9px 4px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001s !important; transition-duration:.001s !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>纸下<em>何物</em></h1>
+      <p>离线小游戏 · 擦开纸，看是什么</p>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-mode="explore" type="button">翻牌探索</button>
+    <button class="tab" data-mode="challenge" type="button">猜猜挑战</button>
+  </nav>
+
+  <main>
+    <!-- ===== 视图：翻牌探索 ===== -->
+    <section class="pane" id="pane-explore">
+      <div class="rule">
+        纸上盖着东西。<b>手指或鼠标在纸上擦一擦</b>，擦掉一半它会自动掀开；也可以直接点 <b>打开查验</b> 看答案，看完还能再盖回去。
+      </div>
+      <div class="filters" id="filters"></div>
+      <div class="toolbar">
+        <span class="count" id="count"></span>
+        <div class="actions">
+          <button class="mini" id="reshuffle" type="button">换一批</button>
+          <button class="mini hot" id="revealAll" type="button">全部揭开</button>
+          <button class="mini" id="coverAll" type="button">全部盖上</button>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="pager">
+        <button id="prev" type="button">‹ 上一页</button>
+        <span id="pageInfo"></span>
+        <button id="next" type="button">下一页 ›</button>
+      </div>
+    </section>
+
+    <!-- ===== 视图：猜猜挑战 ===== -->
+    <section class="pane hidden" id="pane-challenge">
+      <div class="chal-stats">
+        <div class="stat"><b id="cScore">0</b><small>猜中</small></div>
+        <div class="stat"><b id="cStreak">0</b><small>连击</small></div>
+        <div class="stat timer" id="timerStat">
+          <b id="cTime">0.0s</b>
+          <small>用时</small>
+          <button class="switch on" id="timerToggle" type="button" role="switch" aria-checked="true" title="计时开关"><span></span></button>
+        </div>
+        <div class="stat"><b id="cBest">0</b><small>最佳连击</small></div>
+      </div>
+      <div class="chal-wrap">
+        <div class="card chal-card" id="chalCard">
+          <div class="stage" style="background:#eef3ea">
+            <div class="content">
+              <span class="emoji" id="chalEmoji">🐼</span>
+              <span class="name" id="chalName">大熊猫</span>
+            </div>
+            <div class="paper"></div>
+          </div>
+        </div>
+        <div class="hintboard" id="hintboard">点「给我提示」可以知道类别与字数</div>
+        <div class="chal-actions">
+          <button class="btn ghost" id="hintBtn" type="button">给我提示</button>
+          <button class="btn primary" id="chalVerify" type="button">打开查验</button>
+          <button class="btn ok hidden" id="gotIt" type="button">猜中了 ✓</button>
+          <button class="btn no hidden" id="missed" type="button">没猜中 ✗</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>贤者先知不言尽，十之有三已无形</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 数据：物品种类包罗万象 ================= */
+const ITEMS = [
+  /* 动物 */
+  ['🐼','大熊猫','动物'],['🦊','狐狸','动物'],['🦁','狮子','动物'],['🐘','大象','动物'],
+  ['🐧','企鹅','动物'],['🦋','蝴蝶','动物'],['🐳','鲸鱼','动物'],['🐢','乌龟','动物'],
+  ['🦉','猫头鹰','动物'],['🐙','章鱼','动物'],['🦔','刺猬','动物'],['🐝','蜜蜂','动物'],
+  ['🐸','青蛙','动物'],['🦌','梅花鹿','动物'],['🐍','蛇','动物'],['🦐','虾','动物'],
+  ['🦜','鹦鹉','动物'],['🕷️','蜘蛛','动物'],['🐌','蜗牛','动物'],['🐫','骆驼','动物'],
+  ['🐿️','松鼠','动物'],['🦈','鲨鱼','动物'],['🐊','鳄鱼','动物'],['🦚','孔雀','动物'],
+  ['🐞','瓢虫','动物'],['🦩','火烈鸟','动物'],
+  /* 植物 */
+  ['🌵','仙人掌','植物'],['🌻','向日葵','植物'],['🍀','四叶草','植物'],['🎋','竹子','植物'],
+  ['🌹','玫瑰','植物'],['🌲','松树','植物'],['🍁','枫叶','植物'],['🌷','郁金香','植物'],
+  ['🌱','小树苗','植物'],['🍄','蘑菇','植物'],
+  /* 食物 */
+  ['🥟','饺子','食物'],['🍕','披萨','食物'],['🍦','冰淇淋','食物'],['🥮','月饼','食物'],
+  ['🍲','火锅','食物'],['🍜','面条','食物'],['🍉','西瓜','食物'],['🧋','奶茶','食物'],
+  ['🍯','蜂蜜','食物'],['🥚','鸡蛋','食物'],['🍙','饭团','食物'],['🍿','爆米花','食物'],
+  ['🍔','汉堡','食物'],['🌶️','辣椒','食物'],['🍍','菠萝','食物'],['🍰','蛋糕','食物'],
+  ['🍵','茶','食物'],['🍭','棒棒糖','食物'],['🌽','玉米','食物'],['🍇','葡萄','食物'],
+  ['🥐','牛角包','食物'],['🍳','煎蛋','食物'],
+  /* 日用品 */
+  ['🧴','洗发水','日用品'],['🪥','牙刷','日用品'],['☂️','雨伞','日用品'],['🪑','椅子','日用品'],
+  ['🛏️','床','日用品'],['🧻','卷纸','日用品'],['🕯️','蜡烛','日用品'],['🧽','海绵','日用品'],
+  ['🪣','水桶','日用品'],['🧯','灭火器','日用品'],['🧹','扫帚','日用品'],['⏰','闹钟','日用品'],
+  ['🔑','钥匙','日用品'],['🩴','拖鞋','日用品'],['🧼','肥皂','日用品'],['🧺','篮子','日用品'],
+  ['📌','图钉','日用品'],['🔒','挂锁','日用品'],
+  /* 工具 */
+  ['🔧','扳手','工具'],['🪛','螺丝刀','工具'],['🔨','锤子','工具'],['🪚','锯子','工具'],
+  ['🧲','磁铁','工具'],['⚙️','齿轮','工具'],['📏','尺子','工具'],['🪒','剃须刀','工具'],
+  ['🗜️','钳子','工具'],['🪝','挂钩','工具'],
+  /* 乐器 */
+  ['🎹','钢琴','乐器'],['🎻','小提琴','乐器'],['🥁','鼓','乐器'],['🎺','小号','乐器'],
+  ['🎷','萨克斯','乐器'],['🎸','吉他','乐器'],['🪗','手风琴','乐器'],['🔔','铃铛','乐器'],
+  /* 交通 */
+  ['🚲','自行车','交通'],['🚂','火车','交通'],['✈️','飞机','交通'],['🚢','轮船','交通'],
+  ['🛵','摩托车','交通'],['🚁','直升机','交通'],['🛴','滑板车','交通'],['🚜','拖拉机','交通'],
+  ['🚇','地铁','交通'],['🚀','火箭','交通'],['🚒','消防车','交通'],['🚑','救护车','交通'],
+  ['⛵','帆船','交通'],['🛞','轮胎','交通'],
+  /* 天地 */
+  ['🌍','地球','天地'],['🌕','月亮','天地'],['☀️','太阳','天地'],['🌈','彩虹','天地'],
+  ['🏔️','雪山','天地'],['🌊','大海','天地'],['🏝️','海岛','天地'],['⚡','闪电','天地'],
+  ['❄️','雪花','天地'],['🌪️','龙卷风','天地'],['🪐','土星','天地'],['☄️','彗星','天地'],
+  ['🌋','火山','天地'],['🏜️','沙漠','天地'],['☁️','云','天地'],['🌅','日出','天地'],
+  /* 文房 */
+  ['🖌️','毛笔','文房'],['📜','卷轴','文房'],['🏮','红灯笼','文房'],['🎭','面具','文房'],
+  ['🀄','麻将','文房'],['🧧','红包','文房'],['📿','佛珠','文房'],['🏺','陶罐','文房'],
+  ['🪙','铜钱','文房'],['📖','书','文房'],['🧮','算盘','文房'],['🖋️','钢笔','文房'],
+  /* 数码 */
+  ['💻','笔记本电脑','数码'],['📱','手机','数码'],['🎧','耳机','数码'],['📷','相机','数码'],
+  ['🖨️','打印机','数码'],['🖱️','鼠标','数码'],['⌚','手表','数码'],['🔋','电池','数码'],
+  ['💡','灯泡','数码'],['🛰️','卫星','数码'],['📻','收音机','数码'],['📺','电视','数码'],
+  ['☎️','电话','数码'],['💾','软盘','数码'],['⌨️','键盘','数码'],['🕹️','游戏手柄','数码'],
+  /* 神话 */
+  ['🐉','龙','神话'],['🦄','独角兽','神话'],['🧚','精灵','神话'],['👻','幽灵','神话'],
+  ['🧙','法师','神话'],['🪄','魔杖','神话'],['🧿','护身符','神话'],['🎃','南瓜灯','神话'],
+  ['🗿','石像','神话'],['👽','外星人','神话'],['🛸','飞碟','神话'],['🔮','水晶球','神话'],
+  /* 服饰 */
+  ['👒','草帽','服饰'],['🧣','围巾','服饰'],['👟','运动鞋','服饰'],['👜','手提包','服饰'],
+  ['🕶️','墨镜','服饰'],['🧤','手套','服饰'],['💍','戒指','服饰'],['🎩','礼帽','服饰'],
+  ['👠','高跟鞋','服饰'],['👔','领带','服饰'],['👑','皇冠','服饰'],['👢','靴子','服饰'],
+  /* 建筑 */
+  ['🏯','古塔','建筑'],['🏰','城堡','建筑'],['🎡','摩天轮','建筑'],['🌉','大桥','建筑'],
+  ['🛖','小木屋','建筑'],['🚪','门','建筑'],['⛺','帐篷','建筑'],['⛲','喷泉','建筑'],
+  ['🏭','工厂','建筑'],['🏟️','体育场','建筑'],
+  /* 运动 */
+  ['⚽','足球','运动'],['🏀','篮球','运动'],['🎯','飞镖','运动'],['🎳','保龄球','运动'],
+  ['♟️','棋子','运动'],['🎲','骰子','运动'],['🪁','风筝','运动'],['🎱','台球','运动'],
+  ['🏆','奖杯','运动'],['🥏','飞盘','运动'],['🧩','拼图','运动'],['🪃','回旋镖','运动']
+];
+
+const TINTS = {
+  '动物':'linear-gradient(160deg,#eef5e7,#e2efdc)',
+  '植物':'linear-gradient(160deg,#eaf4e4,#ddefd6)',
+  '食物':'linear-gradient(160deg,#fdeedd,#f8e2cd)',
+  '日用品':'linear-gradient(160deg,#eff1f7,#e5e8f2)',
+  '工具':'linear-gradient(160deg,#eceff3,#e2e6ec)',
+  '乐器':'linear-gradient(160deg,#f8ecf1,#f1e1e9)',
+  '交通':'linear-gradient(160deg,#e9f0f9,#dfe9f4)',
+  '天地':'linear-gradient(160deg,#e8f2f6,#dbeaf1)',
+  '文房':'linear-gradient(160deg,#f9f0e0,#f2e5ce)',
+  '数码':'linear-gradient(160deg,#eeeff9,#e4e6f4)',
+  '神话':'linear-gradient(160deg,#f1e9f9,#e8ddf4)',
+  '服饰':'linear-gradient(160deg,#fdecef,#f8e0e6)',
+  '建筑':'linear-gradient(160deg,#f2ede3,#eae2d3)',
+  '运动':'linear-gradient(160deg,#ebf3ed,#e0ebe3)'
+};
+
+const CATS = ['全部', ...new Set(ITEMS.map(i => i[2]))];
+const PER_PAGE = 12;
+
+/* ================= 纸纹理 ================= */
+function paintPaper(ctx, w, h){
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#fdf9ee');
+  g.addColorStop(.45, '#f6efdd');
+  g.addColorStop(1, '#ece0c8');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+
+  /* 陈旧斑块 */
+  for(let i = 0; i < 4; i++){
+    const x = Math.random() * w, y = Math.random() * h;
+    const r = (0.2 + Math.random() * 0.35) * Math.max(w, h);
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const a = 0.018 + Math.random() * 0.03;
+    rg.addColorStop(0, 'rgba(196,168,118,' + a.toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(196,168,118,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  /* 纤维 */
+  const fibers = Math.round((w * h) / 2600);
+  for(let i = 0; i < fibers; i++){
+    const x = Math.random() * w, y = Math.random() * h;
+    const len = 8 + Math.random() * (w * 0.1);
+    const ang = Math.random() * Math.PI * 2;
+    const bend = (Math.random() - 0.5) * len * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + Math.cos(ang) * len * 0.5 + bend,
+      y + Math.sin(ang) * len * 0.5 + bend,
+      x + Math.cos(ang) * len,
+      y + Math.sin(ang) * len
+    );
+    const tone = 150 + Math.random() * 45;
+    ctx.strokeStyle = 'rgba(' + Math.round(tone) + ',' + Math.round(tone * 0.92) + ',' + Math.round(tone * 0.76) + ',' + (0.035 + Math.random() * 0.07).toFixed(3) + ')';
+    ctx.lineWidth = 0.5 + Math.random() * 1;
+    ctx.stroke();
+  }
+
+  /* 细小杂点 */
+  const dots = Math.round((w * h) / 3200);
+  for(let i = 0; i < dots; i++){
+    const x = Math.random() * w, y = Math.random() * h;
+    const s = 0.6 + Math.random() * 1.4;
+    ctx.fillStyle = 'rgba(120,98,64,' + (0.02 + Math.random() * 0.05).toFixed(3) + ')';
+    ctx.fillRect(x, y, s, s);
+  }
+
+  /* 中央问号水印 */
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-0.07);
+  ctx.fillStyle = 'rgba(150,120,70,0.17)';
+  const fs = Math.round(h * 0.34);
+  ctx.font = '700 ' + fs + 'px "Songti SC","STSong",Georgia,serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('？', 0, 0);
+  ctx.restore();
+
+  /* 内边描线 */
+  ctx.strokeStyle = 'rgba(150,120,70,0.12)';
+  ctx.lineWidth = Math.max(1, w * 0.006);
+  ctx.strokeRect(w * 0.028, h * 0.028, w * 0.944, h * 0.944);
+}
+
+function bakePaperTexture(){
+  const c = document.createElement('canvas');
+  c.width = 360; c.height = 360;
+  paintPaper(c.getContext('2d'), 360, 360);
+  try{
+    document.documentElement.style.setProperty('--paperTex', 'url(' + c.toDataURL('image/png') + ')');
+  }catch(e){ /* 忽略 */ }
+}
+
+/* ================= 遮挡卡片 ================= */
+class ScratchCard{
+  constructor(root, opts){
+    this.root = root;
+    this.paper = root.querySelector('.paper');
+    this.revealed = false;
+    this.s = null;
+    this.probe = null;
+    this.opts = opts || {};
+    this._down = this._down.bind(this);
+    this._move = this._move.bind(this);
+    this._up = this._up.bind(this);
+    this.paper.addEventListener('pointerdown', this._down);
+    this.paper.addEventListener('pointermove', this._move);
+    this.paper.addEventListener('pointerup', this._up);
+    this.paper.addEventListener('pointercancel', this._up);
+    this.paper.addEventListener('pointerleave', this._up);
+  }
+
+  _down(e){
+    if(this.revealed) return;
+    if(e.button !== undefined && e.button > 0) return;
+    if(e.pointerType === 'touch' && e.isPrimary === false) return;
+    e.preventDefault();
+    try{ this.paper.setPointerCapture(e.pointerId); }catch(_){}
+    this._ensure();
+    if(!this.s) return;
+    this.s.last = null;
+    this._erase(e);
+  }
+
+  _move(e){
+    if(!this.s || this.revealed) return;
+    if(e.pointerType === 'mouse' && !(e.buttons & 1)) return;
+    this._erase(e);
+    this._check(false);
+  }
+
+  _up(){
+    if(!this.s) return;
+    this._check(true);
+    this.s.last = null;
+  }
+
+  _ensure(){
+    if(this.s) return;
+    const rect = this.paper.getBoundingClientRect();
+    if(rect.width < 8 || rect.height < 8) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cvs = document.createElement('canvas');
+    cvs.width = Math.round(rect.width * dpr);
+    cvs.height = Math.round(rect.height * dpr);
+    cvs.className = 'scratch';
+    const ctx = cvs.getContext('2d');
+    paintPaper(ctx, cvs.width, cvs.height);
+    this.paper.classList.add('raw');
+    this.paper.appendChild(cvs);
+    this.s = { cvs: cvs, ctx: ctx, w: cvs.width, h: cvs.height, last: null, lastCheck: 0 };
+  }
+
+  _blot(ctx, x, y, r){
+    const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, r);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  _erase(e){
+    const s = this.s;
+    if(!s) return;
+    const rect = s.cvs.getBoundingClientRect();
+    if(!rect.width) return;
+    const x = (e.clientX - rect.left) * (s.w / rect.width);
+    const y = (e.clientY - rect.top) * (s.h / rect.height);
+    const r = Math.max(14, s.w * 0.058);
+    const ctx = s.ctx;
+    ctx.globalCompositeOperation = 'destination-out';
+    if(s.last){
+      const dx = x - s.last.x, dy = y - s.last.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const steps = Math.min(24, Math.max(1, Math.floor(dist / (r * 0.45))));
+      for(let i = 1; i <= steps; i++){
+        this._blot(ctx, s.last.x + dx * i / steps, s.last.y + dy * i / steps, r);
+      }
+    }else{
+      this._blot(ctx, x, y, r);
+    }
+    s.last = { x: x, y: y };
+  }
+
+  _check(force){
+    const s = this.s;
+    if(!s || this.revealed) return;
+    const now = performance.now();
+    if(!force && now - s.lastCheck < 240) return;
+    s.lastCheck = now;
+    if(!this.probe){
+      this.probe = document.createElement('canvas');
+      this.probe.width = 40; this.probe.height = 40;
+    }
+    const pctx = this.probe.getContext('2d');
+    pctx.clearRect(0, 0, 40, 40);
+    pctx.drawImage(s.cvs, 0, 0, 40, 40);
+    const data = pctx.getImageData(0, 0, 40, 40).data;
+    let clear = 0;
+    for(let i = 3; i < data.length; i += 4){
+      if(data[i] < 36) clear++;
+    }
+    if(clear / (40 * 40) > 0.42) this.reveal();
+  }
+
+  reveal(){
+    if(this.revealed) return;
+    this.revealed = true;
+    this.root.classList.add('open');
+    this.paper.classList.add('gone');
+    this.paper.style.pointerEvents = 'none';
+    const self = this;
+    setTimeout(function(){
+      self._cleanup();
+      if(self.revealed) self.paper.style.visibility = 'hidden';
+    }, 460);
+    if(this.s) this.s.last = null;
+    if(this.opts.onOpen) this.opts.onOpen(this);
+  }
+
+  cover(){
+    this.revealed = false;
+    this.root.classList.remove('open');
+    this.paper.style.visibility = '';
+    void this.paper.offsetWidth;
+    this._cleanup();
+    this.paper.classList.remove('gone');
+    this.paper.style.pointerEvents = '';
+    if(this.opts.onClose) this.opts.onClose(this);
+  }
+
+  reset(){
+    if(this.revealed) return;
+    this._cleanup();
+  }
+
+  _cleanup(){
+    if(this.s){
+      if(this.s.cvs.parentNode) this.s.cvs.parentNode.removeChild(this.s.cvs);
+      this.s = null;
+    }
+    this.paper.classList.remove('raw');
+  }
+}
+
+/* ================= 提示条 ================= */
+let toastTimer = null;
+const toastEl = document.getElementById('toast');
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1600);
+}
+
+/* ================= 翻牌探索 ================= */
+const gridEl = document.getElementById('grid');
+const filtersEl = document.getElementById('filters');
+const countEl = document.getElementById('count');
+const pageInfoEl = document.getElementById('pageInfo');
+const prevBtn = document.getElementById('prev');
+const nextBtn = document.getElementById('next');
+
+let pool = ITEMS.slice();
+let filter = '全部';
+let page = 0;
+let cards = [];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function filteredItems(){
+  if(filter === '全部') return pool;
+  return pool.filter(function(it){ return it[2] === filter; });
+}
+
+function buildFilters(){
+  filtersEl.innerHTML = '';
+  CATS.forEach(function(cat){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (cat === filter ? ' active' : '');
+    b.textContent = cat;
+    b.addEventListener('click', function(){
+      filter = cat;
+      page = 0;
+      buildFilters();
+      renderPage();
+    });
+    filtersEl.appendChild(b);
+  });
+}
+
+function makeCardEl(item, index){
+  const emoji = item[0], name = item[1], cat = item[2];
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.style.animationDelay = (index * 38) + 'ms';
+  el.innerHTML =
+    '<div class="stage" style="background:' + (TINTS[cat] || '#f3efe3') + '">' +
+      '<div class="content">' +
+        '<span class="emoji">' + emoji + '</span>' +
+        '<span class="name">' + name + '</span>' +
+      '</div>' +
+      '<div class="paper"></div>' +
+    '</div>' +
+    '<div class="bar">' +
+      '<span class="meta">' + cat + ' · ' + name.length + ' 字</span>' +
+      '<button class="verify" type="button">打开查验</button>' +
+    '</div>';
+  return el;
+}
+
+function renderPage(){
+  const items = filteredItems();
+  const totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
+  page = Math.min(Math.max(0, page), totalPages - 1);
+  const slice = items.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
+
+  gridEl.innerHTML = '';
+  cards = [];
+
+  slice.forEach(function(item, i){
+    const el = makeCardEl(item, i);
+    gridEl.appendChild(el);
+    const btn = el.querySelector('.verify');
+    const sc = new ScratchCard(el, {
+      onOpen: function(){ btn.textContent = '盖回去'; },
+      onClose: function(){ btn.textContent = '打开查验'; }
+    });
+    btn.addEventListener('click', function(){
+      if(sc.revealed){ sc.cover(); } else { sc.reveal(); }
+    });
+    cards.push(sc);
+  });
+
+  countEl.textContent = '共 ' + items.length + ' 件 · 本页 ' + slice.length + ' 张';
+  pageInfoEl.textContent = (page + 1) + ' / ' + totalPages;
+  prevBtn.disabled = page <= 0;
+  nextBtn.disabled = page >= totalPages - 1;
+}
+
+prevBtn.addEventListener('click', function(){ page--; renderPage(); });
+nextBtn.addEventListener('click', function(){ page++; renderPage(); });
+
+document.getElementById('reshuffle').addEventListener('click', function(){
+  pool = shuffle(ITEMS);
+  page = 0;
+  renderPage();
+  toast('换了一批');
+});
+
+document.getElementById('revealAll').addEventListener('click', function(){
+  cards.forEach(function(sc, i){
+    setTimeout(function(){ sc.reveal(); }, i * 70);
+  });
+});
+
+document.getElementById('coverAll').addEventListener('click', function(){
+  cards.forEach(function(sc){ sc.cover(); });
+  toast('已全部盖上');
+});
+
+/* ================= 猜猜挑战 ================= */
+const chalCardEl = document.getElementById('chalCard');
+const chalEmoji = document.getElementById('chalEmoji');
+const chalName = document.getElementById('chalName');
+const chalStage = chalCardEl.querySelector('.stage');
+const hintboard = document.getElementById('hintboard');
+const chalVerifyBtn = document.getElementById('chalVerify');
+const hintBtn = document.getElementById('hintBtn');
+const gotItBtn = document.getElementById('gotIt');
+const missedBtn = document.getElementById('missed');
+const cScoreEl = document.getElementById('cScore');
+const cStreakEl = document.getElementById('cStreak');
+const cTimeEl = document.getElementById('cTime');
+const cBestEl = document.getElementById('cBest');
+
+let chalScore = 0, chalStreak = 0, chalBest = 0;
+let chalItem = null, hintStep = 0;
+let chalAcc = 0, chalStart = 0, chalRunning = false;
+let chalLocked = true;
+let timingOn = true;
+
+const timerStat = document.getElementById('timerStat');
+const timerToggle = document.getElementById('timerToggle');
+
+const chalScratch = new ScratchCard(chalCardEl, {
+  onOpen: function(){ onChallengeReveal(); }
+});
+
+function chalNow(){
+  return chalAcc + (chalRunning ? (performance.now() - chalStart) / 1000 : 0);
+}
+function startTimer(){
+  chalStart = performance.now();
+  chalRunning = true;
+}
+function stopTimer(){
+  if(chalRunning){
+    chalAcc = chalNow();
+    chalRunning = false;
+  }
+}
+function timeText(){
+  return timingOn ? chalNow().toFixed(1) + 's' : '—';
+}
+setInterval(function(){
+  if(!chalRunning || !timingOn) return;
+  cTimeEl.textContent = timeText();
+}, 100);
+
+timerToggle.addEventListener('click', function(){
+  timingOn = !timingOn;
+  timerToggle.classList.toggle('on', timingOn);
+  timerToggle.setAttribute('aria-checked', timingOn ? 'true' : 'false');
+  timerStat.classList.toggle('off', !timingOn);
+  if(!timingOn){
+    stopTimer();
+    cTimeEl.textContent = '—';
+    toast('计时已关闭');
+  }else{
+    cTimeEl.textContent = chalAcc.toFixed(1) + 's';
+    if(!chalLocked && !chalCardEl.classList.contains('open')) startTimer();
+    toast('计时已开启');
+  }
+});
+
+function setHint(){
+  if(!chalItem) return;
+  const name = chalItem[1];
+  if(hintStep === 0){
+    hintboard.textContent = '类别：' + chalItem[2] + ' · ' + name.length + ' 个字';
+  }else if(hintStep === 1){
+    hintboard.textContent = '类别：' + chalItem[2] + ' · ' + name.length + ' 个字 · 第一个字是「' + name.charAt(0) + '」';
+  }else{
+    hintboard.textContent = '最后提示：名字的正中间是「' + name.charAt(Math.floor(name.length / 2)) + '」，快猜吧';
+  }
+}
+
+function newRound(){
+  let it = null;
+  for(let i = 0; i < 30; i++){
+    const cand = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+    if(!chalItem || cand[1] !== chalItem[1]){ it = cand; break; }
+  }
+  if(!it) it = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+
+  chalItem = it;
+  hintStep = 0;
+  chalEmoji.textContent = it[0];
+  chalName.textContent = it[1];
+  chalStage.style.background = TINTS[it[2]] || '#f3efe3';
+  hintboard.textContent = '先擦开一点看看，猜到了就点「打开查验」';
+  chalCardEl.classList.remove('open');
+  chalScratch.cover();
+
+  gotItBtn.classList.add('hidden');
+  missedBtn.classList.add('hidden');
+  chalVerifyBtn.classList.remove('hidden');
+  chalVerifyBtn.disabled = false;
+  hintBtn.disabled = false;
+  chalLocked = false;
+
+  chalAcc = 0;
+  cTimeEl.textContent = timingOn ? '0.0s' : '—';
+  if(timingOn) startTimer(); else chalRunning = false;
+}
+
+function onChallengeReveal(){
+  if(chalLocked) return;
+  chalLocked = true;
+  stopTimer();
+  cTimeEl.textContent = timeText();
+  if(chalItem) hintboard.textContent = '答案：' + chalItem[2] + ' · ' + chalItem[1];
+  chalVerifyBtn.classList.add('hidden');
+  gotItBtn.classList.remove('hidden');
+  missedBtn.classList.remove('hidden');
+}
+
+chalVerifyBtn.addEventListener('click', function(){
+  if(chalCardEl.classList.contains('open')) return;
+  chalScratch.reveal();
+});
+
+hintBtn.addEventListener('click', function(){
+  if(!chalItem) return;
+  hintStep = Math.min(2, hintStep + 1);
+  setHint();
+  toast('提示已给出');
+});
+
+gotItBtn.addEventListener('click', function(){
+  if(!chalLocked) return;
+  chalScore++;
+  chalStreak++;
+  if(chalStreak > chalBest) chalBest = chalStreak;
+  cScoreEl.textContent = chalScore;
+  cStreakEl.textContent = chalStreak;
+  cBestEl.textContent = chalBest;
+  toast('猜中！' + (timingOn ? chalNow().toFixed(1) + 's' : '本局不计时'));
+  setTimeout(newRound, 620);
+});
+
+missedBtn.addEventListener('click', function(){
+  if(!chalLocked) return;
+  chalStreak = 0;
+  cStreakEl.textContent = '0';
+  toast('答案是「' + (chalItem ? chalItem[1] : '') + '」');
+  setTimeout(newRound, 760);
+});
+
+/* ================= 模式切换 ================= */
+const panes = {
+  explore: document.getElementById('pane-explore'),
+  challenge: document.getElementById('pane-challenge')
+};
+let mode = 'explore';
+
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click', function(){
+    const target = tab.dataset.mode;
+    if(target === mode) return;
+    document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active', t === tab); });
+    Object.keys(panes).forEach(function(k){
+      panes[k].classList.toggle('hidden', k !== target);
+    });
+    mode = target;
+
+    if(mode === 'challenge'){
+      if(!chalItem) newRound();
+      else if(!chalLocked && !chalCardEl.classList.contains('open') && timingOn) startTimer();
+    }else{
+      stopTimer();
+    }
+  });
+});
+
+/* ================= 初始化 ================= */
+bakePaperTexture();
+pool = shuffle(ITEMS);
+buildFilters();
+renderPage();
+
+/* emoji 字体可用性检查（缺少彩色 emoji 时给出提示） */
+function emojiSupported(){
+  try{
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const x = c.getContext('2d');
+    x.font = '26px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    x.textBaseline = 'middle';
+    x.fillStyle = '#000';
+    x.fillText('🐼', 3, 16);
+    const d = x.getImageData(0, 0, 32, 32).data;
+    for(let i = 3; i < d.length; i += 4){
+      if(d[i] > 12) return true;
+    }
+  }catch(e){ return true; }
+  return false;
+}
+if(!emojiSupported()){
+  const notice = document.createElement('div');
+  notice.className = 'rule';
+  notice.textContent = '提示：当前设备未安装彩色 emoji 字体，物品图案可能显示为空白或方框，擦纸与查验功能仍正常。建议用手机打开体验更佳。';
+  document.querySelector('.app').insertBefore(notice, document.querySelector('main'));
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    cards.forEach(function(sc){ sc.reset(); });
+    if(chalScratch && !chalScratch.revealed) chalScratch.reset();
+  }, 220);
+});
+</script>
+</body>
+</html>
